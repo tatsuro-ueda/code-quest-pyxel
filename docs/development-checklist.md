@@ -1,218 +1,284 @@
 ---
 status: latest
 dateCreated: 2026-05-26
-dateModified: 2026-05-26
+dateModified: 2026-11-25
+checklist_provenance: {"body_sha256": "d5a1227575e24d536421169a4406e25322b8d5fc42524d346503a617ed06f93f", "fingerprint": "0e2be1b0ab160744118f84611c737c3269e4ef09fa93371f637f64837dc3d597", "provider": "exe-llm", "source_sha256": {"docs/architecture.md": "7963dc22edd0f8d2ecdcf996b719c663ce9e7d720a3d5b42a6a0d2c80b7017f7", "docs/framework-rule.md": "d573439fee0a5cb1954315588812164622b8fadf899447dbc83d6503645d7f56", "docs/repository-structure.md": "574347f6a52c4aaabbbe3a5eb23231bedb57c9169dd7d3b81dd90b01cca72aa7", "docs/ux-policy.md": "09f6d9c8e0b9708a029204211457261d5841743d57b1642f6a384c3874864bc4"}, "version": 3}
 ---
 
-# Development Checklist
+# 開発チェックリスト
 
-> 生成元：`make-development-checklist` skill（`~/.claude/skills/make-development-checklist/SKILL.md`）
-> 根拠 docs：`docs/architecture.md` / `docs/repository-structure.md` / `docs/framework-rule.md` / `docs/ux-policy.md`
-> 用途：設計・実装・レビュー時の網羅チェック（3 シーン統合版）
-> 更新方針：上記 4 文書のいずれかが変わったら `/make-development-checklist save` で再生成し、`dateCreated` を更新する
+生成元docsから抽出した確認項目です。対象外の章は理由を付けて扱ってください。
 
-## A 章：アーキテクチャ・採用技術（24 項目、根拠：docs/architecture.md）
+## 生成時の注意
 
-### A1. 製品の前提
+- `docs/ux-policy.md` にサイト共通の物差し（色の変数名・本文幅・行間・角丸・余白）の具体値またはトークン名がありません。site章は作れないため、先に `/robin` での整備を勧めます。
+- `docs/repository-structure.md` の36行と386行には11 Scene、127行には10 Scene が残る一方、最新の日付付き規定である145行と161行は9 Sceneです。項目では9 Sceneを採用しましたが、古い記述の修正が必要です。
+- BGM 呼び出し責務が一致していません。`docs/framework-rule.md` の516行・552行は各 View の直接 `pyxel.playm` を示しますが、`docs/repository-structure.md` の128行・196行は `audio_system.play_bgm_track` 経由を示し、178行は再び直接呼び出しを示します。BGM状態をGameへ戻さない点だけが一貫しています。
+- `docs/repository-structure.md` の165行は View が model を描画用dictへ整形するとしていますが、`docs/framework-rule.md` の281行以降は View が Model を知らず、Presenterが作る解釈済みViewModelだけを見る規定です。項目では規約本体の後者を採用しました。
+- `docs/framework-rule.md` の630〜631行では `dungeon_map` を撤去済みとしますが、683行の目標形には `dungeon_map` が残っています。`docs/repository-structure.md` の175行・394行に合わせて撤去済みとして抽出しましたが、framework-rule内の例を更新する必要があります。
+- `docs/repository-structure.md` の164行は Model をstate保持だけとしますが、`docs/framework-rule.md` の486行・498〜501行は状態・ルール・計算・遷移条件をModelの責務とします。項目では描画禁止を維持しつつ規約本体のModel責務を採用しました。
 
-- [ ] `.pyxres` を AI / runtime が直接編集していない（根拠：1 章「子どもが正本を編集する」）
-- [ ] AI が自力で発見・検証できる規約配置を維持している（根拠：1 章 / M5）
-- [ ] 中央集権クラスや一時 UI を新規追加していない（根拠：1 章・CJ44）
+## A. アーキテクチャ
 
-### A2. 採用技術と役割
+- [ ] `.pyxres` は子どもの編集物を正本とし、AI や runtime が直接書き換えない設計になっている。（根拠：docs/architecture.md:19）
+- [ ] 規約を AI が自力で発見・検証できる文書構造にし、人の記憶だけに依存していない。（根拠：docs/architecture.md:20）
+- [ ] 中央集権クラスや一時的な設定 UI を増やさず、変更速度を保てる単純な構成にしている。（根拠：docs/architecture.md:21）
+- [ ] Pyxel の利用場所を `src/runtime/*.py`、各 Scene の View、build 系の役割内に収めている。（根拠：docs/architecture.md:27）
+- [ ] ゲーム本体の Python 実装を `src/` に集約し、別の実装正本や手動コピーを増やしていない。（根拠：docs/architecture.md:28）
+- [ ] ブラウザ版は `pyxel app2html` による `dist/pyxel.html` の Pyodide 実行経路を使用している。（根拠：docs/architecture.md:29）
+- [ ] ブラウザの save と Code Maker import は、指定された JS bridge のサービスを経由している。（根拠：docs/architecture.md:30）
+- [ ] Web プレイ記録の永続化を `play_session_logging.py` の sqlite3 の責務に閉じている。（根拠：docs/architecture.md:31）
+- [ ] 自動検証は `test/` 配下の pytest として維持し、テストの正本を別の場所へ分散させていない。（根拠：docs/architecture.md:32）
+- [ ] 配布 HTML の delivery gate として `tools/test_web_compat.py` の実ブラウザ検査を通している。（根拠：docs/architecture.md:33）
+- [ ] 敵・アイテム・呪文・店・武具・会話の正本を `assets/*.yaml` とし、一方向にコード生成している。（根拠：docs/architecture.md:34）
+- [ ] dev 用と prod 用の別 artifact を作らず、配布物を単一の `dist/` に一本化している。（根拠：docs/architecture.md:47）
+- [ ] セーブ先の差異は `SaveStore` Protocol で吸収し、三つの実装を切り替えられるようにしている。（根拠：docs/architecture.md:48）
+- [ ] Pyxel API は View、状態は Model、入力は Presenter、共有状態は GameState という分担を保っている。（根拠：docs/architecture.md:52）
+- [ ] Model と Presenter は Pyxel なしで単体テストでき、描画・入力のグローバル状態に依存していない。（根拠：docs/architecture.md:53）
+- [ ] build 前に `tools/test_headless.py` で import・初期化・1フレーム描画を必ず検査している。（根拠：docs/architecture.md:54）
+- [ ] ゲームデータの編集は人が読める `assets/*.yaml` で行い、生成 Python を編集面にしていない。（根拠：docs/architecture.md:58）
+- [ ] runtime には YAML を直接流さず、`tools/gen_data.py` が生成した Python モジュールだけを渡している。（根拠：docs/architecture.md:59）
+- [ ] `generated/*.py` は YAML を読みやすい形へ写した清書ノートとして扱い、独立した正本にしていない。（根拠：docs/architecture.md:60）
+- [ ] ゲーム本番には生成済みの清書ノートだけを持ち込み、YAML 本体の同梱を前提にしていない。（根拠：docs/architecture.md:61）
+- [ ] ブラウザ runtime に YAML 読み込み機構や、そのためだけの追加部品を要求する構成にしていない。（根拠：docs/architecture.md:62）
+- [ ] Code Maker 用配布物も `generated/*.py` の清書ノートを利用する同一のデータ経路で構成している。（根拠：docs/architecture.md:63）
+- [ ] 本番で迷わず確実に動作させる目的で生成 Python を使い、手書きの代替経路を増やしていない。（根拠：docs/architecture.md:64）
+- [ ] exe.dev VM の配信物は documented な HTTPS proxy 経由で実ブラウザ確認できるようにしている。（根拠：docs/architecture.md:69）
+- [ ] exe.dev VM の undocumented local endpoint を使用せず、documented features の範囲に限定している。（根拠：docs/architecture.md:70）
+- [ ] 描画系 `pyxel.*` API を View と最外殻に閉じ、Model・Presenter・通常 Service に置いていない。（根拠：docs/architecture.md:78）
+- [ ] 入力をフレーム冒頭で snapshot 化し、Presenter は `InputStateTracker` 経由だけで参照している。（根拠：docs/architecture.md:79）
+- [ ] 単一 `main.py` の要求には bundler の自動 concat で対応し、inlined コピーを手作業で維持していない。（根拠：docs/architecture.md:80）
+- [ ] `.pyxres` を SSoT として runtime では読み取り中心に扱い、書き込み責務を限定している。（根拠：docs/architecture.md:81）
+- [ ] YAML の runtime 直読と `src/generated/` の手書き編集を、実装と検証の両方で禁止している。（根拠：docs/architecture.md:84）
+- [ ] headless gate と Playwright gate の双方を build 経路に置き、自動テストだけで配布可と判断していない。（根拠：docs/architecture.md:85）
+- [ ] `tools/hooks/*.sh` と `.claude/settings.json` の二系統で危険な編集を物理的に防いでいる。（根拠：docs/architecture.md:86）
+- [ ] `AGENTS.md` を100行以内に保ち、自動ロード時のコンテキストを規約本文で圧迫していない。（根拠：docs/architecture.md:87）
+- [ ] 子ども向け UI は、ひらがな表記・iframe 全画面・ボタンのフェードアウト方針を守っている。（根拠：docs/architecture.md:89）
+- [ ] `src/` モジュール冒頭に関数・クラス一覧の日本語 docstring を置き、`from __future__` より前にしている。（根拠：docs/architecture.md:90）
+- [ ] `AGENTS.md`、architecture、repository-structure、framework-rule の役割別文書構造を維持している。（根拠：docs/architecture.md:104）
 
-- [ ] Pyxel API は `src/runtime/` / `src/scenes/*/view.py` / build 系に閉じている（根拠：2 章）
-- [ ] Python 3 ゲーム本体が `src/` 配下に書かれている（根拠：2 章）
-- [ ] ブラウザ実行は `dist/pyxel.html`（`pyxel app2html` 生成）経由のみ（根拠：2 章）
-- [ ] save / Code Maker import は `save_store.py` / `browser_resource_override.py` の JS bridge 経由（根拠：2 章）
-- [ ] Web プレイ記録は `play_session_logging.py` の sqlite3 のみが扱う（根拠：2 章）
-- [ ] テストは `test/` 配下、pytest 実行（根拠：2 章）
-- [ ] 配布 HTML の互換確認は Playwright（`tools/test_web_compat.py`）が行う（根拠：2 章）
-- [ ] YAML 編集は `assets/*.yaml`、`src/generated/` は手で触らない(根拠：2 章・3.4）
-- [ ] 開発環境は exe.dev VM、HTTPS proxy 経由（根拠：2 章・5 章）
-- [ ] exe.dev VM の undocumented local endpoint を使用していない（根拠：5 章）
+## B. 配置・責務分担
 
-### A3. 採用技術から導かれる制約
+- [ ] `src/` と `assets/` を正本、`dist/` を配布物置き場として分離し、配布先に source を置いていない。（根拠：docs/repository-structure.md:21）
+- [ ] root `main.py` は8行の wrapper に留め、runtime 本体を `src/runtime/app.py` に置いている。（根拠：docs/repository-structure.md:22）
+- [ ] runtime monolith の inlined コピーは bundler に生成させ、開発者が手動で同期していない。（根拠：docs/repository-structure.md:23）
+- [ ] Code Maker を子どもの正式な編集面とし、AI や runtime が `.pyxres` を直接編集していない。（根拠：docs/repository-structure.md:24）
+- [ ] image bank は `.pyxres` で往復し、Sound と Music は code 側 audio asset へ取り込んでいる。（根拠：docs/repository-structure.md:25）
+- [ ] 各 Scene は model・view・presenter・scene の MVP 構成とし、横断 state は GameState から DI している。（根拠：docs/repository-structure.md:26）
+- [ ] `src/generated/` を YAML からの自動生成物として扱い、生成後の Python を手で修正していない。（根拠：docs/repository-structure.md:43）
+- [ ] BGM・pyxres・View・Scene の変更後は、定義されたローカル検証と release build を順に実行している。（根拠：docs/repository-structure.md:60）
+- [ ] Code Maker zip だけを再生成する場合は `python tools/build_codemaker.py` を使用している。（根拠：docs/repository-structure.md:65）
+- [ ] 全 release artifacts の再生成には `PYTHONPATH=. python tools/build_web_release.py` を使用している。（根拠：docs/repository-structure.md:75）
+- [ ] 全 release build では Code Maker zip が内部生成されるため、同じ生成処理を重複実行していない。（根拠：docs/repository-structure.md:79）
+- [ ] BGM・pyxres・View・Scene の変更を commit する前に、`PYTHONPATH=. python -m pytest -x` を通している。（根拠：docs/repository-structure.md:89）
+- [ ] release build 後に Code Maker bundle を検査し、撤去済みの旧シンボルが残っていない。（根拠：docs/repository-structure.md:97）
+- [ ] artifact 再生成後の `git status` では、意図した `dist/` 配下の差分だけが残っている。（根拠：docs/repository-structure.md:106）
+- [ ] `build_release_artifacts.py` を直接起動せず、定められた `build_web_release.py` の入口を使っている。（根拠：docs/repository-structure.md:110）
+- [ ] Code Maker の編集結果は zip を正本にせず、`assets/blockquest.pyxres` へ直接反映している。（根拠：docs/repository-structure.md:112）
+- [ ] 廃止済みの preview/current 昇格 lane、`--promote`、DevelopmentCandidate 系を使用していない。（根拠：docs/repository-structure.md:117）
+- [ ] `src/runtime/app.py::Game` は初期化・組み立て・dispatcher に留め、戦闘等の業務ロジックを持たない。（根拠：docs/repository-structure.md:126）
+- [ ] Game は BGM の現在値を保持せず、冪等な再生状態を規定された audio_system 側へ集約している。（根拠：docs/repository-structure.md:128）
+- [ ] `Game.__init__` は移送済み field を直接初期化せず、互換アクセスを `@property` forward に限定している。（根拠：docs/repository-structure.md:131）
+- [ ] YAML 生成データは `src/game_data.py` を runtime 向けの統一読み出し口として供給している。（根拠：docs/repository-structure.md:135）
+- [ ] 削除済みの `src/app.py` を復活させず、runtime root を `src/runtime/app.py::Game` に一本化している。（根拠：docs/repository-structure.md:142）
+- [ ] 削除済みの `src/core/scene_manager.py` を復活させず、切替メタを shared の state holder に置いている。（根拠：docs/repository-structure.md:143）
+- [ ] `src/scenes/` は最新の日付付き規定である9 Scene で管理し、古い Scene 数を前提に変更していない。（根拠：docs/repository-structure.md:145）
+- [ ] 各 Scene ディレクトリを `model.py`・`view.py`・`presenter.py`・`scene.py`・`__init__.py` で構成している。（根拠：docs/repository-structure.md:147）
+- [ ] 撤去済みの `ai_help/` と古い `main.py` ダウンロード導線を復活させていない。（根拠：docs/repository-structure.md:161）
+- [ ] Scene の `model.py` では描画系 Pyxel API を呼ばず、scene-local な状態とルールを扱っている。（根拠：docs/repository-structure.md:164）
+- [ ] Scene の `view.py` に save・logging・build の処理を置かず、表示責務に限定している。（根拠：docs/repository-structure.md:165）
+- [ ] Scene の `presenter.py` は入力を Model 操作へ変換し、scene 外の永続化処理を持っていない。（根拠：docs/repository-structure.md:166）
+- [ ] Scene の `scene.py` は Model・View・Presenter を束ねる薄い配線層に留めている。（根拠：docs/repository-structure.md:167）
+- [ ] `src/shared/services/` は scene 横断の state・ロジックだけを持ち、単一 Scene の状態を保持していない。（根拠：docs/repository-structure.md:171）
+- [ ] GameState に `world_map`・`dungeon_map`・`dungeon_rooms` を戻さず、pyxres の Model 直読を維持している。（根拠：docs/repository-structure.md:175）
+- [ ] SceneManager は current と previous の2値だけを保持し、Scene オブジェクトを内部に持っていない。（根拠：docs/repository-structure.md:176）
+- [ ] audio_system は SFX と空 slot fallback の責務を守り、撤去済み AudioManager 等を復活させていない。（根拠：docs/repository-structure.md:178）
+- [ ] ImageBanks は pyxres のロード・初期化・保存・不在時 fallback を担い、通常読み取りを Model に任せている。（根拠：docs/repository-structure.md:181）
+- [ ] `player_state.py` は test・bundle 互換 shim に留め、production の正本を `PlayerModel` にしている。（根拠：docs/repository-structure.md:184）
+- [ ] world_generation は pyxres 不在時の fallback だけで呼び、pyxres があれば既存 tilemap を使用している。（根拠：docs/repository-structure.md:186）
+- [ ] `item_use.py` は PlayerModel の結果を表示や SFX に変換する互換 bridge に留めている。（根拠：docs/repository-structure.md:188）
+- [ ] `codemaker_resource_store.py` は zip の採否・保管に限定し、場面ごとの音やゲームルールを決めていない。（根拠：docs/repository-structure.md:191）
+- [ ] GameState にサービスインスタンスを格納せず、依存サービスを Game から各 Scene へ直接 DI している。（根拠：docs/repository-structure.md:193）
+- [ ] BGM の現在値を `Game.current_bgm` に戻さず、audio_system の単一状態へ集約している。（根拠：docs/repository-structure.md:196）
+- [ ] `src/shared/state/player_model.py` をプレイヤー状態とプレイヤールールの production 正本にしている。（根拠：docs/repository-structure.md:204）
+- [ ] `src/shared/ui/` は座標・矩形等のレイアウト helper に留め、Scene 状態や Service ロジックを持たない。（根拠：docs/repository-structure.md:208）
+- [ ] `src/shared/constants/` には YAML 化対象ではなく、コード側で固定する定数だけを置いている。（根拠：docs/repository-structure.md:220）
+- [ ] `src/generated/` は `tools/gen_data.py` の一方向生成物とし、人が直接編集していない。（根拠：docs/repository-structure.md:238）
+- [ ] `src/runtime/` は単一 main.py 制約の受け皿と実行入口に限定し、業務ロジックを書いていない。（根拠：docs/repository-structure.md:243）
+- [ ] `main_runtime.py` は re-export shim として保ち、実装本体や業務ロジックを再び集積していない。（根拠：docs/repository-structure.md:247）
+- [ ] 削除済みの development runtime と wrapper を復活させず、配布物を `dist/` に一本化している。（根拠：docs/repository-structure.md:250）
+- [ ] `assets/` は人が編集する YAML・pyxres・フォント等の正本に限定し、生成済み配布物を置いていない。（根拠：docs/repository-structure.md:254）
+- [ ] `test_headless.py` を build 前の import・初期化・1フレーム描画の runtime guardrail として維持している。（根拠：docs/repository-structure.md:271）
+- [ ] 保存 schema の変更時は固定 save fixture の互換検査で、既存セーブのロード破壊を防いでいる。（根拠：docs/repository-structure.md:272）
+- [ ] Playwright の delivery gate で wrapper から実ブラウザ起動まで検査し、共有 URL の不達を防いでいる。（根拠：docs/repository-structure.md:273）
+- [ ] repo hook と AI session 設定の双方で generated・pyxres・import path の誤操作を防いでいる。（根拠：docs/repository-structure.md:276）
+- [ ] プレイ記録・runtime server・レポートの observability lane を build や verify と別責務で維持している。（根拠：docs/repository-structure.md:278）
+- [ ] `templates/` には build 前テンプレートだけを置き、生成済みの完成 HTML を置いていない。（根拠：docs/repository-structure.md:286）
+- [ ] `dist/` には承認済み本番配布物だけを置き、編集対象の source や中間成果物を混在させていない。（根拠：docs/repository-structure.md:291）
+- [ ] `llm-wiki/` を docs の代替正本にせず、永続 wiki の派生知識層として扱っている。（根拠：docs/repository-structure.md:313）
+- [ ] `shared/services/` から `scenes/` または `runtime/` を import する逆向き依存を作っていない。（根拠：docs/repository-structure.md:343）
+- [ ] `shared/ui/` から `shared/services/` を import せず、UI helper を座標計算の責務に限定している。（根拠：docs/repository-structure.md:344）
+- [ ] scene_manager が Scene オブジェクトを持たず、current・previous の state holder として機能している。（根拠：docs/repository-structure.md:345）
+- [ ] Scene 同士を直接 import せず、共有処理と共有状態を GameState または Service 経由にしている。（根拠：docs/repository-structure.md:346）
+- [ ] GameState は dataclass の値だけを持ち、サービスインスタンスは runtime の Game から DI している。（根拠：docs/repository-structure.md:350）
+- [ ] Game に移送済み deprecated field を直接初期化せず、正しい移送先と property forward を使っている。（根拠：docs/repository-structure.md:356）
+- [ ] model.py に `pyxel.blt()` 等の描画処理を書かず、描画責務を View に閉じている。（根拠：docs/repository-structure.md:357）
+- [ ] world generation の戻り値を runtime や Scene に snapshot 保存せず、pyxres を継続して正本にしている。（根拠：docs/repository-structure.md:362）
+- [ ] audio_system にメロディや SE 定義そのものを正本として持たせず、YAML または Code Maker の正本を尊重している。（根拠：docs/repository-structure.md:363）
+- [ ] runtime monolith の inlined コピーを手で維持せず、Code Maker bundler による自動生成を使用している。（根拠：docs/repository-structure.md:369）
 
-- [ ] `pyxel.*` 描画 API が View / 最外殻だけで呼ばれている（根拠：4 章 / M1-1）
-- [ ] 入力はフレーム冒頭で snapshot 化し Presenter は `InputStateTracker` 経由（根拠：4 章 / M1-2）
-- [ ] 単一 main.py 制約に対し bundler で concat（手 inlined 維持禁止）（根拠：4 章）
-- [ ] `pyxres` = SSoT、runtime は読み取りのみ（根拠：4 章）
-- [ ] `SaveStore` Protocol で 3 実装（InMemory / File / LocalStorage）切替（根拠：4 章）
-- [ ] dev / prod artifact 分離なし、`dist/` 一本化（根拠：4 章 / single_distribution_policy）
-- [ ] `tools/test_headless.py` / `test_web_compat.py` を build gate に配置（根拠：4 章）
-- [ ] `tools/hooks/*.sh` + `.claude/settings.json` の 2 系統 guardrail が機能（根拠：4 章 / M5-3）
-- [ ] AGENTS.md ≤100 行が保たれている（根拠：4 章 / static guard）
-- [ ] 子ども向け UI はひらがな表記・iframe 全画面・ボタンフェードアウト（根拠：4 章 / ui_policy）
-- [ ] `src/` モジュール冒頭に関数・クラスを箇条書きする日本語 docstring（根拠：4 章 / module_docstring_policy）
+## C. 開発規約
 
-## B 章：リポジトリ構造・責務分担（33 項目、根拠：docs/repository-structure.md）
+- [ ] データや状態の正しい置き場所を一つに決め、すべての参照をその正本経由にしている。（根拠：docs/framework-rule.md:13）
+- [ ] 正本を迂回して生データを直接読む実装を追加していない。（根拠：docs/framework-rule.md:17）
+- [ ] 複数箇所に同じ意味のデータや状態を重複保持していない。（根拠：docs/framework-rule.md:18）
+- [ ] 場面ごとの都合で異なる参照先を選び、正本が切り替わる実装にしていない。（根拠：docs/framework-rule.md:19）
+- [ ] ユーザーが編集した正本より、自動生成物や fallback の内容を優先していない。（根拠：docs/framework-rule.md:20）
+- [ ] dialogue は YAML・gen_data・generated dialogue・game_data の一方向経路だけで更新している。（根拠：docs/framework-rule.md:24）
+- [ ] `src/dialogue_data.py` を互換レイヤーに留め、新規 dialogue は YAML 側で追加して再生成している。（根拠：docs/framework-rule.md:24）
+- [ ] unit test の成功だけで完了にせず、ユーザーが使う主要操作を本番に近い環境で通している。（根拠：docs/framework-rule.md:28）
+- [ ] 起動・メニュー・店・戦闘など、変更に関係する主要導線を省略せずに確認している。（根拠：docs/framework-rule.md:33）
+- [ ] dev 環境だけで確認を終えず、bundle と実機相当の確認を後回しにしていない。（根拠：docs/framework-rule.md:34）
+- [ ] Code Maker zip 内の main.py と pyxres が現行正本に一致し、Game 初期化と1フレーム描画まで通っている。（根拠：docs/framework-rule.md:39）
+- [ ] 移行完了を grep や目視だけで判断せず、構造を理解する機械的検査を追加している。（根拠：docs/framework-rule.md:47）
+- [ ] 旧 API や旧 field 名を機械的に検出し、残存させていない。（根拠：docs/framework-rule.md:48）
+- [ ] 存在しないメソッドの呼び出しを静的検査やテストで検出し、見逃していない。（根拠：docs/framework-rule.md:49）
+- [ ] dataclass へ移行した状態に旧来の dict アクセスを残していない。（根拠：docs/framework-rule.md:50）
+- [ ] manifest や設定項目の追加を人の記憶に頼らず、静的チェックや禁止パターン検査で保証している。（根拠：docs/framework-rule.md:51）
+- [ ] CI に禁止パターン検出や静的チェックを設け、規約違反を機械的に止めている。（根拠：docs/framework-rule.md:52）
+- [ ] エラーを握りつぶして無条件に fallback へ流す処理を追加していない。（根拠：docs/framework-rule.md:60）
+- [ ] ユーザーが編集したデータを警告や確認なしで上書きしていない。（根拠：docs/framework-rule.md:61）
+- [ ] 読み込み失敗をデフォルト生成で置き換え、元の失敗や成果物消失を隠していない。（根拠：docs/framework-rule.md:62）
+- [ ] 失敗時にはログまたは警告を出し、異常を観測できる状態にしている。（根拠：docs/framework-rule.md:63）
+- [ ] 処理が失敗しているのに、成功したように見える状態を作っていない。（根拠：docs/framework-rule.md:64）
+- [ ] 破壊的処理を確認なしで実行せず、対象と影響をユーザーが判断できるようにしている。（根拠：docs/framework-rule.md:65）
+- [ ] 想定する失敗条件をテストで再現し、失敗経路を未検証のまま残していない。（根拠：docs/framework-rule.md:66）
+- [ ] 入力は Presenter、状態は Model、描画は View、共有状態は明示する基本分担を守っている。（根拠：docs/framework-rule.md:74）
+- [ ] View・Presenter・Model・Service の依存方向が、文書に定められた一方向の関係になっている。（根拠：docs/framework-rule.md:90）
+- [ ] View は Model を直接参照せず、解釈済みの描画用 DTO だけを受け取っている。（根拠：docs/framework-rule.md:99）
+- [ ] Model は Pyxel を参照せず、ヘッドレスで状態とルールを検証できる。（根拠：docs/framework-rule.md:100）
+- [ ] Model は Scene を参照せず、特定画面の都合による分岐を内部へ持ち込んでいない。（根拠：docs/framework-rule.md:101）
+- [ ] Scene 間遷移の決定権を Presenter に限定し、View や Model が直接切り替えていない。（根拠：docs/framework-rule.md:102）
+- [ ] 1フレームを input snapshot・入力解釈・Model 更新・表示データ作成・描画の順で処理している。（根拠：docs/framework-rule.md:139）
+- [ ] 描画系 API と入力取得を View と最外殻に閉じ、Model・Presenter・通常 Service・state で呼んでいない。（根拠：docs/framework-rule.md:157）
+- [ ] tilemap と image の `pget` は、ImageBank を DB として読む Model の副作用なし例外だけに使っている。（根拠：docs/framework-rule.md:158）
+- [ ] 描画系 Pyxel API を View、最外殻、shared/ui、許可された Audio・Resource wrapper だけで使っている。（根拠：docs/framework-rule.md:169）
+- [ ] `image_banks.py` の Pyxel 操作をロード・保存・書き込み・初期化に限定し、通常読み取りを持たせていない。（根拠：docs/framework-rule.md:173）
+- [ ] Model で描画系 Pyxel API を呼ばず、描画責務を View または最外殻に置いている。（根拠：docs/framework-rule.md:177）
+- [ ] Presenter で描画系 Pyxel API を呼ばず、描画責務を View に置いている。（根拠：docs/framework-rule.md:178）
+- [ ] 通常 Service で描画系 Pyxel API を呼ばず、明記された Audio・Resource wrapper だけを例外にしている。（根拠：docs/framework-rule.md:179）
+- [ ] `shared/state` で描画系 Pyxel API を呼ばず、純粋な状態とルールを維持している。（根拠：docs/framework-rule.md:180）
+- [ ] 読み取り系 `pget` は Scene Model・View・最外殻・Service の許可範囲内だけで使用している。（根拠：docs/framework-rule.md:191）
+- [ ] View では入力 API を読まず、入力取得を最外殻と `InputStateTracker` の中だけに限定している。（根拠：docs/framework-rule.md:203）
+- [ ] Model・Presenter・Service・shared/state が `pyxel.btn` や `btnp` を直接呼んでいない。（根拠：docs/framework-rule.md:206）
+- [ ] View の基本描画命令を cls・text・rect・rectb・blt・bltm の範囲に収めている。（根拠：docs/framework-rule.md:214）
+- [ ] `line`・`circ`・`circb`・`clip`・`camera` は必要性を確認した条件付き描画として扱っている。（根拠：docs/framework-rule.md:223）
+- [ ] 入力をフレーム冒頭で pressed・just_pressed・just_released 等の snapshot に変換している。（根拠：docs/framework-rule.md:239）
+- [ ] Presenter は InputStateTracker の snapshot だけを参照し、`pyxel.btnp()` を直接呼んでいない。（根拠：docs/framework-rule.md:247）
+- [ ] View で入力を読み取らず、入力に関する判断を Presenter へ置いている。（根拠：docs/framework-rule.md:252）
+- [ ] Model に入力デバイスの状態を渡さず、入力解釈を Presenter の責務にしている。（根拠：docs/framework-rule.md:253）
+- [ ] View で追加の Pyxel API を使う前に、本当に描画に必要な処理かを確認している。（根拠：docs/framework-rule.md:269）
+- [ ] View には GameState や Scene Model を直接渡さず、ViewModel または RenderData だけを渡している。（根拠：docs/framework-rule.md:281）
+- [ ] ViewModel は表示文字列・色・座標等の描画に必要な解釈済みデータだけを保持している。（根拠：docs/framework-rule.md:281）
+- [ ] View は受け取った描画用データをそのまま表示し、ゲーム上の判断を追加していない。（根拠：docs/framework-rule.md:289）
+- [ ] View で入力取得を行わず、Presenter の InputStateTracker 経由に限定している。（根拠：docs/framework-rule.md:302）
+- [ ] View から GameState を変更せず、状態変更を Presenter または Model に置いている。（根拠：docs/framework-rule.md:303）
+- [ ] View に分岐だらけのゲームロジックを置かず、ルールを Model に置いている。（根拠：docs/framework-rule.md:304）
+- [ ] View からセーブやロードを実行せず、Presenter の指示と SaveStore を経由している。（根拠：docs/framework-rule.md:305）
+- [ ] View で戦闘進行を決定せず、戦闘ルールと状態遷移を Model に置いている。（根拠：docs/framework-rule.md:306）
+- [ ] View で Scene 遷移を判断せず、遷移の決定権を Presenter に限定している。（根拠：docs/framework-rule.md:307）
+- [ ] View から Service を直接利用せず、描画専用アセット参照以外は Presenter を経由している。（根拠：docs/framework-rule.md:308）
+- [ ] HP 比率や状態から色・表示形式を決める判断を View に置かず、Presenter 側で解釈している。（根拠：docs/framework-rule.md:316）
+- [ ] RenderData に比率や状態フラグを渡さず、ゲージ幅・表示色・icon 等の解釈済み値を渡している。（根拠：docs/framework-rule.md:344）
+- [ ] View の関数は `vm: *ViewModel` を受け取り、Model や GameState を直接引数にしていない。（根拠：docs/framework-rule.md:363）
+- [ ] ViewModel に `is_poisoned` や `*_ratio` のような見た目の判断前の field を入れていない。（根拠：docs/framework-rule.md:364）
+- [ ] Presenter の責務を入力解釈・Model 更新指揮・Service 利用・遷移決定・ViewModel 組立てに絞っている。（根拠：docs/framework-rule.md:370）
+- [ ] Presenter で `pyxel.text()` 等を直接呼ばず、描画処理を View に置いている。（根拠：docs/framework-rule.md:394）
+- [ ] Presenter に大量の生座標計算を置かず、必要なレイアウト計算を shared/ui helper へ分離している。（根拠：docs/framework-rule.md:395）
+- [ ] Presenter に長大なゲームルールを埋め込まず、状態とルールを Model へ置いている。（根拠：docs/framework-rule.md:396）
+- [ ] Presenter が scene-local state を複製せず、必要な状態を Scene Model に置いている。（根拠：docs/framework-rule.md:397）
+- [ ] 利便性だけを理由に shared state を増やさず、GameState・SceneModel・ServiceState の所属を明示している。（根拠：docs/framework-rule.md:398）
+- [ ] Presenter を内部分割しても、外部には Scene ごとの単一 Presenter だけを公開している。（根拠：docs/framework-rule.md:411）
+- [ ] Scene は Model・Presenter・View と update/draw の入口を束ねる薄い配線に留めている。（根拠：docs/framework-rule.md:417）
+- [ ] Scene にゲームルール本体を書かず、ルールと状態を Model に置いている。（根拠：docs/framework-rule.md:426）
+- [ ] Scene に直接描画を書かず、表示処理を View に置いている。（根拠：docs/framework-rule.md:427）
+- [ ] Scene に Service の実装ロジックを書かず、組み立てと配線だけを担当させている。（根拠：docs/framework-rule.md:428）
+- [ ] すべての Scene の入口を統一し、更新・表示データ生成・描画・終了の流れを予測可能にしている。（根拠：docs/framework-rule.md:434）
+- [ ] Presenter の副作用を command または request として返し、実際の実行をアプリ層に任せている。（根拠：docs/framework-rule.md:453）
+- [ ] Presenter テストで Model の状態変更と、発行された副作用 command を分けて検証している。（根拠：docs/framework-rule.md:469）
+- [ ] Model は Pyxel・Scene・副作用を知らず、状態・ルール・計算・遷移条件だけを保持している。（根拠：docs/framework-rule.md:486）
+- [ ] 新規状態は `@dataclass` で宣言し、新しい dict ベースの状態管理を導入していない。（根拠：docs/framework-rule.md:486）
+- [ ] Model から `pyxel.*` を呼ばず、描画と実行環境への依存を持ち込んでいない。（根拠：docs/framework-rule.md:515）
+- [ ] Model から音を鳴らさず、音響の実行を文書で許可された View または Audio wrapper に置いている。（根拠：docs/framework-rule.md:516）
+- [ ] Model から画面遷移を実行せず、遷移決定と実行指示を Presenter に置いている。（根拠：docs/framework-rule.md:517）
+- [ ] Model から保存処理を直接呼ばず、SaveStore を使用する副作用経路へ分離している。（根拠：docs/framework-rule.md:518）
+- [ ] Model から画面メッセージを直接表示せず、表示用の結果または command として返している。（根拠：docs/framework-rule.md:519）
+- [ ] Model に `sleep` や時刻依存を直接持たせず、Service または最外殻に分離している。（根拠：docs/framework-rule.md:520）
+- [ ] Model は他 Scene の内部状態を直接触らず、共有を GameState、切替を Presenter 経由にしている。（根拠：docs/framework-rule.md:521）
+- [ ] 既存の `player` dict を最優先の漸進改善対象として扱い、新しい文字列キーを安易に追加していない。（根拠：docs/framework-rule.md:532）
+- [ ] Service を Infrastructure・Domain Support・UI Support のいずれかに分類し、責務を明文化している。（根拠：docs/framework-rule.md:540）
+- [ ] SfxSystem は空 slot だけへ fallback を書き、Code Maker 由来の SFX・Music を上書きしていない。（根拠：docs/framework-rule.md:548）
+- [ ] ImageBanks の self-heal で imported image bank を巻き戻さず、build・verify 側で正本を保護している。（根拠：docs/framework-rule.md:550）
+- [ ] 撤去済み AudioManager・CHIPTUNE_TRACKS・BGM 選択ロジックを Service に復活させていない。（根拠：docs/framework-rule.md:552）
+- [ ] Service が状態を持つ場合は、外部資源 cache・UI 演出・入力履歴・非保存補助情報に限定している。（根拠：docs/framework-rule.md:571）
+- [ ] セーブ対象となるゲーム進行状態を Service に置かず、Model または GameState に置いている。（根拠：docs/framework-rule.md:582）
+- [ ] GameState には Scene 横断かつ保存価値があるプレイヤー成長・所持・進行・位置等だけを入れている。（根拠：docs/framework-rule.md:586）
+- [ ] GameState に一時 UI・アニメ途中値・メッセージ index・VFX timer・入力履歴を入れていない。（根拠：docs/framework-rule.md:601）
+- [ ] Game を最終的に `pyxel.run` へ接続する runtime shell に寄せ、仮置き場として使っていない。（根拠：docs/framework-rule.md:616）
+- [ ] 共有状態を GameState・SceneManager・DebugService 等の正しい移送先へ整理している。（根拠：docs/framework-rule.md:617）
+- [ ] 移送済みの `current_town`・debug・state 系 field を `Game.__init__` で直接初期化していない。（根拠：docs/framework-rule.md:624）
+- [ ] 撤去済みの `world_map`・`dungeon_map`・`dungeon_rooms` を Game や共有 snapshot に復活させていない。（根拠：docs/framework-rule.md:630）
+- [ ] GameState が PlayerModel を保持し、プレイヤーに属する状態とルールを PlayerModel 自身に置いている。（根拠：docs/framework-rule.md:653）
+- [ ] ダメージ・回復・アイテム使用・経験値・呪文可否等のプレイヤールールを PlayerModel に集約している。（根拠：docs/framework-rule.md:655）
+- [ ] `item_use.py` や `player_state.py` を production のプレイヤールール正本として使用していない。（根拠：docs/framework-rule.md:661）
+- [ ] Scene 横断かつ player 以外のルールだけを、必要に応じて Domain Support Service に残している。（根拠：docs/framework-rule.md:663）
+- [ ] 撤去済みの `audio_system.choose_bgm_scene` を復活させず、BGM 選択を規定された層に閉じている。（根拠：docs/framework-rule.md:669）
+- [ ] ルール配置は Scene Model、PlayerModel、やむを得ない横断 Service の順で優先している。（根拠：docs/framework-rule.md:671）
+- [ ] `player[...]` 形式の dict アクセスを `src/` に残さず、残る場合は未実装として明示している。（根拠：docs/framework-rule.md:700）
+- [ ] Scene は `src/scenes/<scene>/` のディレクトリ階層で配置し、prefix 付きフラット構成を採用していない。（根拠：docs/framework-rule.md:717）
+- [ ] Presenter・View・Model のクラス名を Scene 名と層名が判別できる規約に沿わせている。（根拠：docs/framework-rule.md:732）
+- [ ] Presenter の主要メソッド名を `handle_input`・`update_model`・`build_view_model` の規約に沿わせている。（根拠：docs/framework-rule.md:746）
+- [ ] View の主要描画メソッドを `render(vm)` とし、描画用データを明示的に受け取っている。（根拠：docs/framework-rule.md:752）
+- [ ] テストは Model 単体、Presenter、Scene 結合、View smoke、headless gate、実機確認の順で重視している。（根拠：docs/framework-rule.md:764）
+- [ ] Presenter テストで入力・初期 Model・Service stub・command・更新後 Model・ViewModel を確認している。（根拠：docs/framework-rule.md:775）
+- [ ] Pyxel 描画結果そのものに強く依存するテストを増やしていない。（根拠：docs/framework-rule.md:790）
+- [ ] 固定フレーム数にべったり依存する fragile test を増やしていない。（根拠：docs/framework-rule.md:791）
+- [ ] 内部実装にしか意味のない private state の確認をテストの主目的にしていない。（根拠：docs/framework-rule.md:792）
+- [ ] 新しい共有状態の追加前に、GameState・SceneModel・ServiceState のどこへ属するかを明示している。（根拠：docs/framework-rule.md:804）
+- [ ] 新しい状態管理に dict を導入せず、`dataclass` を使用している。（根拠：docs/framework-rule.md:805）
+- [ ] 副作用を command または request として返し、状態計算から実行処理を分離している。（根拠：docs/framework-rule.md:806）
+- [ ] 一つの PR で Scene 構造とゲームルールを同時に大改造せず、変更リスクを分離している。（根拠：docs/framework-rule.md:807）
+- [ ] hooks と AI session 設定の二系統をそろえ、generated と pyxres を人・AI の双方から保護している。（根拠：docs/framework-rule.md:811）
+- [ ] `AGENTS.md` に M1〜M5 の要約と検証方法を載せ、AI が実装中に自己矯正できる状態を保っている。（根拠：docs/framework-rule.md:820）
+- [ ] AGENTS・architecture・repository-structure・framework-rule を役割別にたどれる3層文書構造を維持している。（根拠：docs/framework-rule.md:824）
+- [ ] `AGENTS.md` の100行制限を static guard で検証し、自動ロード時に読み切れるサイズを保っている。（根拠：docs/framework-rule.md:833）
 
-### B1. 構造上の規約
+## D. UX方針
 
-- [ ] `src/` と `assets/` が source of truth、`dist/` は配布物のみ（根拠：構造 2 章）
-- [ ] root `main.py` は 8 行 wrapper、runtime 本体は `src/runtime/app.py`（根拠：構造 2 章）
-- [ ] runtime monolith の inlined コピーは bundler 自動生成（手で維持しない）（根拠：構造 2 章）
-- [ ] Scene は MVP パターン（model / view / presenter / scene）（根拠：構造 2 章）
-- [ ] scene 横断 state は `GameState` に集約して DI（根拠：構造 2 章）
-
-### B2. ディレクトリ別責務
-
-- [ ] `src/runtime/app.py::Game` にドメインロジックを書かない（根拠：構造 7 章）
-- [ ] `Game.__init__` で deprecated field を直接初期化しない（@property forward のみ）（根拠：構造 4.1 / 7 章）
-- [ ] `src/game_data.py` 経由でのみ YAML 生成物が runtime に供給される（根拠：構造 4.2）
-- [ ] `src/scenes/*/model.py` で `pyxel.blt()` 等の描画系を呼ばない（根拠：構造 7 章）
-- [ ] `src/scenes/*/view.py` に save / logging / build を書かない（根拠：構造 7 章）
-- [ ] `src/scenes/*/presenter.py` で scene 外の永続化を行わない（根拠：構造 7 章）
-- [ ] `src/shared/services/` が単一 scene の scene-local state を持たない（根拠：構造 7 章）
-- [ ] `image_banks.py` が pyxres / pyxel.tilemaps の **読み取り**を担わない（根拠：構造 4.5 / 7 章）
-- [ ] `world_generation.py` の戻り値を runtime / scene が snapshot で持たない（根拠：構造 7 章）
-- [ ] `audio_system.py` にメロディ / SE 定義の正本を置かない（根拠：構造 4.5 / 7 章）
-- [ ] `codemaker_resource_store.py` が「どの場面でどの音を鳴らすか」を決めない（根拠：構造 7 章）
-- [ ] `assets/` に build 済みファイルを置かない（根拠：構造 7 章）
-- [ ] `templates/` に完成 HTML を置かない（根拠：構造 5.4 / 7 章）
-- [ ] `dist/` に source を置かない（根拠：構造 5.5 / 7 章）
-- [ ] `GameState` がサービスインスタンスを持たない（dataclass values のみ）（根拠：構造 4.5 / 6.2）
-
-### B3. レイヤー依存と循環防止
-
-- [ ] `shared/services/` が `scenes/` / `runtime/` を import しない（根拠：構造 6.1）
-- [ ] `shared/ui/` が `shared/services/` を import しない（根拠：構造 6.1）
-- [ ] `shared/services/scene_manager.py` が Scene オブジェクトを保持しない（根拠：構造 4.5 / 6.1）
-- [ ] scene 同士が直接 import しない（根拠：構造 6.1）
-
-### B4. build / test / guardrail 運用
-
-- [ ] BGM / pyxres / view / scene 変更時は `PYTHONPATH=. python tools/build_web_release.py` を実行（根拠：構造 3.5.2 / 3.5.3）
-- [ ] bundle 内に旧シンボル（`AudioManager` / `SettingsScene` 等）が残っていない（根拠：構造 3.5.3）
-- [ ] Code Maker zip の編集結果は `assets/blockquest.pyxres` を直接 SSoT として更新（根拠：構造 3.5.4）
-- [ ] **preview / current 昇格 flow は使わない**（2026-05 廃止、`--promote` 禁止）（根拠：構造 3.5.4）
-- [ ] `tools/hooks/*.sh` が `src/generated` 手書き・`.pyxres` 不正書換えを止める（根拠：構造 5.2）
-- [ ] `test_architecture_layout.py` と `test_cjg_framework_rule_guards.py` が green（根拠：構造 5.3）
-
-### B5. observability lane
-
-- [ ] `play_session_logging.py` が Web プレイ記録 + IP / UA / browser を sqlite に集計（根拠：構造 5.2 後）
-- [ ] `tools/web_runtime_server.py` が実公開 lane の server 入口として動く（根拠：構造 5.2 後）
-- [ ] `tools/report_play_sessions.py` が人間可読レポートを生成する（根拠：構造 5.2 後）
-
-## C 章：コーディング規約 M1〜M5（47 項目、根拠：docs/framework-rule.md）
-
-### C1. SSoT（4 項目）
-
-- [ ] 生データを直接読まない（M0 SSoT）
-- [ ] 同じ意味のデータを複数箇所に持たない（M0 SSoT）
-- [ ] ユーザー編集より自動生成を優先しない（M0 SSoT）
-- [ ] dialogue は `assets/dialogue.yaml → gen_data → src/generated/dialogue.py → game_data.py` の一方向（M0 SSoT 一方向経路）
-
-### C2. Golden Path（3 項目）
-
-- [ ] 起動・メニュー・店・戦闘の主要導線を最低 1 回通す（M0 Golden Path）
-- [ ] bundle や実機確認を後回しにしない（M0 Golden Path）
-- [ ] **Code Maker zip も headless 起動（`Game()` 初期化 + 1 フレーム描画）まで通す**（M0 Golden Path）
-
-### C3. M1：Pyxel API と入力は View / 最外殻だけ（7 項目）
-
-- [ ] 描画系 API が許可リスト内（views / 最外殻 / shared/ui / audio_system / image_banks）だけで呼ばれる（M1-1）
-- [ ] Model / Presenter / 許可外 services / shared/state で描画系を呼ばない（M1-1）
-- [ ] Model からの読み取り系（`tilemaps[n].pget` / `images[n].pget`）は DB レイヤとして適切（M1-1）
-- [ ] 入力（`pyxel.btn` / `btnp`）が View で読まれない（M1-2）
-- [ ] 入力が Model / Presenter / Service / shared/state で読まれない（M1-2）
-- [ ] Presenter は `InputStateTracker` snapshot 経由で入力を見る（M1-2）
-- [ ] View で許可される描画は `cls / text / rect / rectb / blt / bltm` 中心（M1-3）
-
-### C4. M2：View は ViewModel しか見ない（5 項目）
-
-- [ ] View のシグネチャが `vm: *ViewModel`、GameState / Model 直渡しなし（M2-2）
-- [ ] ViewModel に「解釈前」フィールド（`is_poisoned` / `*_ratio` 等）がない（M2-2）
-- [ ] ViewModel は描画用データ（文字列・色・座標・ID・flag・選択・ゲージ）だけ（M2-2）
-- [ ] View で `if hp_ratio < 0.3:` のような判断ロジックを書かない（M2-1）
-- [ ] View で入力 / GameState 変更 / セーブ / 戦闘進行 / 遷移 / Service 直利用なし（M2-1）
-
-### C5. M3：Presenter は入力解釈・Scene 遷移・副作用指揮のみ（10 項目）
-
-- [ ] Presenter で `pyxel.*` の直接描画なし（M3-1）
-- [ ] Presenter で生の座標計算を大量に書かない（M3-1）
-- [ ] Presenter に長大なゲームルールを埋め込まない（M3-1）
-- [ ] Presenter が scene-local state を勝手に複製しない（M3-1）
-- [ ] 不要な shared state を増やさない（M3-1）
-- [ ] Scene 間遷移の決定は Presenter 配下のみ（M3-2）
-- [ ] Scene は配線に留まり、ルール / 描画 / Service ロジックを書かない（M3-2）
-- [ ] Scene interface が統一されている（M3-2）
-- [ ] 副作用が command として返される（M3-3）
-- [ ] Presenter テストで状態変更と発行コマンドを分けて assertion（M3-3）
-
-### C6. M4：Model は dataclass 中心、共有状態は明示（18 項目）
-
-- [ ] Model が `pyxel.*` を呼ばない（読み取り系は許可）（M4-1）
-- [ ] Model が音を鳴らさない（M4-1）
-- [ ] Model が画面遷移を実行しない（M4-1）
-- [ ] Model が保存処理を直接呼ばない（M4-1）
-- [ ] Model がメッセージを画面表示しない（M4-1）
-- [ ] Model に `sleep` や時刻依存を直接書かない（M4-1）
-- [ ] Model が他 Scene の内部状態を直接触らない（M4-1）
-- [ ] 新規 state は `dataclass`（`dict` 新規導入禁止）（M4-1）
-- [ ] ミュータブルなネスト構造を最小限に抑える（M4-1）
-- [ ] Service が A:Infrastructure / B:Domain Support / C:UI Support に分類されている（M4-2）
-- [ ] Service の状態は「外部資源キャッシュ / UI 演出進行 / 入力履歴 / 保存対象外」のみ（M4-2）
-- [ ] セーブ対象のゲーム進行は Model / GameState 側（M4-2）
-- [ ] GameState に scene 横断＋保存価値のあるものが入っている（M4-3）
-- [ ] GameState に一時 UI / アニメ途中値 / VFX タイマー / 一時入力履歴を入れない（M4-3）
-- [ ] `Game.current_town / debug_mode / debug_seq / state / prev_state` を Game に直接初期化しない（M4-3）
-- [ ] `world_map / dungeon_map / dungeon_rooms` を復活させない（M4-3）
-- [ ] PlayerModel が `apply_damage / heal / use_item / gain_exp / can_use_spell` を保持（M4-4）
-- [ ] `player[...]` の dict アクセスが残っていない（M4-4）
-
-## D 章：UX 方針（27 項目、根拠：docs/ux-policy.md）
-
-### D1. 子どもが読める表記（3 項目）
-
-- [ ] せりふ / メニュー / エラー文言はひらがな中心（D1）
-- [ ] 漢字を使うときは文脈だけで意味が取れるかを先に確認（D1）
-- [ ] 子ども向け表示で英語や内部用語をそのまま出さない（D1）
-
-### D2. いま選んでいる操作だけを見せる（5 項目）
-
-- [ ] 画面上で競合する案内を同時に重ねない（D2）
-- [ ] 前の操作結果メッセージが次の選択 UI を隠さない（D2）
-- [ ] 会話 UI では現在ページだけを表示し、前ページが残らない（D2）
-- [ ] ガイドは次の一歩を示すが、答えを全部は表示しない（D2）
-- [ ] 「次に踏む場所が見て分かる」目印（最奥キャラ等）を口頭説明の代替にする（D2）
-
-### D3. 押した実感を返す（3 項目）
-
-- [ ] ボタン / 選択肢は、押した直後に見た目か音で変化を返す（D3）
-- [ ] 画面遷移は CJ44 方針で即時切替を優先（複雑なフェードより）（D3）
-- [ ] 進行不能 / エラー時は子どもが次に何をすべきかを短く返す（D3）
-
-### D4. 危険操作は無言で通さない（4 項目）
-
-- [ ] 保存上書き / データ削除 / 子どもの変更を失う操作には確認を入れる（D4）
-- [ ] 子どもの編集面である Code Maker を内部都合で脇役化しない（D4）
-- [ ] AI 側の都合で `.pyxres` や Code Maker 編集内容（効果音・音楽・画像）を勝手に置き換えない（D4）
-- [ ] **Code Maker import UI は zip 内 code を採用せず、絵・音・タイルマップなど resource だけを戻す**（D4）
-
-### D5. Web 共有は見せやすさを優先（5 項目）
-
-- [ ] URL を開いたらすぐ遊べることを優先（D5）
-- [ ] スマホで全画面プレイできる導線を保つ（D5）
-- [ ] 共有導線を壊す変更は公開 URL 相当の実物確認まで done にしない（D5）
-- [ ] **selector page で `あそんでみる` を dead link にしない**（D5）
-- [ ] **preview source が無いときは古い card を見せず、card 自体を出さない**（D5）
-
-### D6. 親は補助者であり、決定者ではない（3 項目）
-
-- [ ] フィードバックをどう反映するかの最終判断は子どもが持つ（D6）
-- [ ] 親向けの補助 UI / ログは子どもの体験を邪魔しない位置づけ（D6）
-- [ ] 子どもが「自分たちのゲーム」と言える流れを崩さない（D6）
-
-### D7. 小さな迷いを溜めない（具体事例、4 項目）
-
-- [ ] 宿屋のコストを「とまる？」の前に見せる（D7）
-- [ ] 店の `所持` バッジは clipping せず短く読める表記にする（D7）
-- [ ] HP / MP 満タンの宿屋利用はスキップして gold を減らさない（D7）
-- [ ] Code Maker 版 status bar の zone 名描画で未定義エラーを出さない（D7）
-
----
-
-**合計：A 24 + B 33 + C 47 + D 27 = 131 項目**
+- [ ] せりふ・メニュー・エラー文言をひらがな中心にし、子どもが読める表記を優先している。（根拠：docs/ux-policy.md:12）
+- [ ] 漢字を使う場合は、読みの補助がなくても文脈から意味を理解できるか確認している。（根拠：docs/ux-policy.md:13）
+- [ ] 子ども向け画面に英語・技術用語・内部識別子を説明なしで表示していない。（根拠：docs/ux-policy.md:14）
+- [ ] 同じ画面に競合する案内や選択肢を重ねず、現在選ぶべき操作を一つに絞っている。（根拠：docs/ux-policy.md:18）
+- [ ] 前の操作結果を示すメッセージが、次に操作する選択 UI を覆ったままになっていない。（根拠：docs/ux-policy.md:19）
+- [ ] 会話 UI は現在のページだけを表示し、送り終えた前ページの文字を画面に残していない。（根拠：docs/ux-policy.md:20）
+- [ ] ガイドは次の一歩が分かる情報を示しつつ、答えや手順のすべてを先に表示していない。（根拠：docs/ux-policy.md:21）
+- [ ] 次に踏む場所を示す目印など、見て理解できる手がかりを口頭説明の代わりに用意している。（根拠：docs/ux-policy.md:22）
+- [ ] ボタンや選択肢を押した直後に、操作を受け付けたと分かる見た目または音を返している。（根拠：docs/ux-policy.md:26）
+- [ ] 画面遷移は複雑なフェードより、操作結果を即座に理解できる単純な切り替えを優先している。（根拠：docs/ux-policy.md:27）
+- [ ] 進行不能やエラー時には、子どもが次に行う操作を短く具体的に案内している。（根拠：docs/ux-policy.md:28）
+- [ ] 保存上書き・データ削除・子どもの変更を失う操作を、確認なしで実行していない。（根拠：docs/ux-policy.md:32）
+- [ ] Code Maker を子どもの正式な編集面として扱い、内部実装の都合で脇役化していない。（根拠：docs/ux-policy.md:33）
+- [ ] AI の都合で `.pyxres` や Code Maker 由来の画像・効果音・音楽を勝手に置き換えていない。（根拠：docs/ux-policy.md:34）
+- [ ] Code Maker import は zip 内 code を採用せず、resource だけ戻すことが子どもにも明確に見える。（根拠：docs/ux-policy.md:35）
+- [ ] 共有 URL を開いた利用者が、追加準備や複雑な選択なしですぐ遊び始められる。（根拠：docs/ux-policy.md:39）
+- [ ] スマートフォンから全画面でプレイできる導線を維持し、画面外操作を必須にしていない。（根拠：docs/ux-policy.md:40）
+- [ ] 共有導線に関わる変更は、公開 URL 相当の実物でプレイ開始まで確認してから完了にしている。（根拠：docs/ux-policy.md:41）
+- [ ] selector page の `あそんでみる` を dead link にせず、wrapper artifact の欠損も UX 不具合として扱っている。（根拠：docs/ux-policy.md:42）
+- [ ] preview source がない場合は古い card を表示せず、利用できない card 自体を非表示にしている。（根拠：docs/ux-policy.md:43）
+- [ ] 受け取ったフィードバックをゲームへ反映するかどうかの最終判断を、子ども本人に残している。（根拠：docs/ux-policy.md:47）
+- [ ] 親向けの補助 UI やログを、子どものプレイ・編集体験を邪魔しない位置と優先度にしている。（根拠：docs/ux-policy.md:48）
+- [ ] 子どもが自分たちのゲームだと感じられる編集・確認・決定の流れを崩していない。（根拠：docs/ux-policy.md:49）
+- [ ] 宿屋では確認の前に料金を表示し、選択直前に費用を初めて計算させる構成にしていない。（根拠：docs/ux-policy.md:55）
+- [ ] 店の所持表示は clipping せず、購入判断に使える短く読みやすい表記になっている。（根拠：docs/ux-policy.md:56）
+- [ ] HP と MP が満タンのときは宿屋利用をスキップし、効果なしで所持金だけを減らしていない。（根拠：docs/ux-policy.md:57）
+- [ ] Code Maker 版の status bar で zone 名を安全に表示し、未定義値による初期画面エラーを出していない。（根拠：docs/ux-policy.md:58）
