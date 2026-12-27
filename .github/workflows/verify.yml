@@ -35,5 +35,8 @@ jobs:
       - name: Run make verify
         run: make verify
 
+      - name: Install test dependencies
+        run: python3 -m pip install pytest==9.0.3 PyYAML==6.0.3
+
       - name: Run pytest
         run: make test
