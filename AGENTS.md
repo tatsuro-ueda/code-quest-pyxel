@@ -5,30 +5,25 @@
 > 起動時は本ファイル → 必要なら上の 3 ファイルの順に辿る。
 
 ## いちばん大事な約束
-
 製品の根本価値は **子どもがゲームを編集できる** こと。`Pyxel Code Maker` は子どもの正式な編集面。Code Maker を不要 / 脇役 / 廃止する方向に勝手に話を進めない。tilemap / sprite / sound / .pyxres の編集面を内部都合で置き換えない。子どもが見ているものが主語の問題では、その実物を最初の正として扱う。
 
 ## docs と code が食い違ったら
-
 - code = 現在の実態 / docs = 守るべき要求
 - ずれは **未実装 / バグ / 仕様ずれ**。「code があるから正しい」と考えない
 - ずれは言い訳せず、どこがずれているかを明記する
 
 ## ユーザーへの向き合い方
-
 - ユーザーに道具選びを押しつけない（道具選びは AI の責任）
 - ユーザーが「まだ違う」と言ったら、まず現物を確認する（先に defending しない）
 - AI の仕事は **ユーザー指示の技術翻訳**
 
 ## コミットメッセージ
-
 - 原則 `type: 目的（具体的な変更内容）`。`type` は `chore` `feat` `fix` `docs` `refactor`
 - `:` の後ろは日本語。目的は短く `〜したい`、補足は丸括弧 `（...）`
 - 複数変更でも細かい列挙ではなく、全体を束ねる 1 つの目的で書く
 - commit 報告は `[commit] <commit message>` を先に出し、hash は必要時だけ補足する
 
 ## まず何を正とするか（実物優先）
-
 | 問題の主語 | 最初に見るもの |
 |---|---|
 | `Code Maker / Tilemap / Sprite / Sound / .pyxres` | `pyxel` MCP で resource 実体 |
@@ -47,7 +42,6 @@
 - `runtime が .pyxres を自動更新する設計` は特に慎重に（`CJ26` / `CJG23/24/26/37/41` 確認）
 
 ## 実装の事実
-
 - runtime 入口：root `main.py`（wrapper）→ `src/runtime/main_runtime.py`（互換 shim）→ **`src/runtime/app.py::Game`**（pyxel 初期化＋全 Scene/Service の組み立て＋update/draw dispatcher）。全画面会話は `src/scenes/page_dialog/` と `src/shared/services/page_dialog_flow.py`
 - 共有 state：`GameState`（dataclass）／`SceneManager`（current/previous の 2 値 state holder、`shared/services/scene_manager.py`）／`DebugService`（mode/UUDD seq）／`PlayerModel`（`shared/state/player_model.py`）
 - M4-3 段階移行：`Game.current_town / debug_mode / state / prev_state` は @property forward。`Game.__init__` で `self.X = ...` 直接初期化すると static guard で fail
@@ -56,12 +50,10 @@
 - 配布物：`dist/play.html` と `dist/index.html`（埋め込み＋画像保存）、`dist/pyxel.html / pyxel.pyxapp / code-maker.zip`。root `index.html` は子ども向けトップ。`manifest.json / sw.js / icons/` はホーム画面追加用（ゲーム本体のオフライン保存なし）、`ga4.js` はアクセス計測用（本番一本化）
 
 ## まず読む文書（順序）
-
 1. 本ファイル（AGENTS.md）
 2. 必要に応じ `docs/architecture.md` / `docs/repository-structure.md` / `docs/framework-rule.md` → さらに `docs/customer-journeys.md` / `docs/product-requirements-*.md` / 関係 `steering/`
 
 ## コード階層規約（M1〜M5 サマリ）
-
 詳細は `docs/framework-rule.md`。実装前に該当 M 番号を確認。
 
 1. **M1**: Pyxel API と入力は **View と最外殻** の 1 か所に閉じる
@@ -78,12 +70,18 @@
 - 副作用は command / request として返す。1 PR で Scene 構造とゲームルールを同時大改造しない
 
 ## データの流れ
-
 `assets/*.yaml -> tools/gen_data.py -> src/generated/*.py -> src/game_data.py -> main.py`
 
 - `src/generated/*.py` は自動生成。直さずに `assets/*.yaml` を直して `python tools/gen_data.py`
 - `*.pyxres` は Code Maker 編集物。AI は build/verify で支える
 - `from src.generated.*` import は避け、`from src.game_data import ENEMIES` を使う
+
+## 開発レビューで読む章
+
+- 単独の開発ノートでは、まず `uv run --no-project python3 ~/.claude/skills/tasknote/scripts/copy_parent_review.py --note "ノートのパス" --list-sections` で「読むとき」を見る。
+- 変更が及ぶ章と迷う章はすべて開く。実装・テスト・仕様書・開発手順を直すときはC章を毎回読む。会話のページ送りはA・C・D章、表示の担当を移すならB章も確認する。会話の開始・送り・終了は `test/test_cjg_message_display.py` も開く。
+- 共有の tasknote 手順「章を選ぶ」に沿って、対象外の章だけ `--skip-section '章=理由'` を付けて一覧と設計レビューを作る。問いが気になったら根拠の原文とテストを開き、最終レビュー前に実際の差分で範囲を見直す。
+- 章の説明は `.tasknote.toml` で管理する。説明が読めなければ全項目を確認する。
 
 ## 変更したら毎回
 
